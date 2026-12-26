@@ -20,5 +20,5 @@ fi
 # Install and build app
 cd ./test-app
 npm install
-npm install vite-svg-loader --save-dev
+npm install --save-dev "$(npm pack ..)" # Test the checkout as it would be published, not the version on npm
 npm run build
