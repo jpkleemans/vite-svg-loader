@@ -40,6 +40,11 @@ describe('Vite SVG Loader', () => {
       .should('exist')
   })
 
+  it('preserves spaces and literal braces in SVG text', () => {
+    cy.get('#text svg text').first().should('have.text', 'Hello world')
+    cy.get('#text svg text').last().should('have.text', 'a    b {{ c }}')
+  })
+
   it('supports ?url param', () => {
     cy.get('#url').contains(/^data:image\/svg\+xml|^\/assets\/test.*\.svg/)
   })
