@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40">
+  <text x="0" y="15"><tspan>Hello</tspan>
+    <tspan font-weight="bold">world</tspan></text>
+  <text x="0" y="35" xml:space="preserve">a    b {{ c }}</text>
+</svg>

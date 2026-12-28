@@ -55,7 +55,12 @@ module.exports = function svgLoader (options = {}) {
         id: JSON.stringify(id),
         source: svg,
         filename: path,
-        transformAssetUrls: false
+        transformAssetUrls: false,
+        compilerOptions: {
+          whitespace: 'preserve',
+          // NUL is invalid in SVG, so Vue will leave literal {{ ... }} alone.
+          delimiters: ['\0{', '}\0']
+        }
       })
 
       return `${code}\nexport default { render: render }`
