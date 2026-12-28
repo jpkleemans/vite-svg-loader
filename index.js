@@ -9,7 +9,6 @@ const debug = _debug('vite-svg-loader')
 const ROOT = 0
 const ELEMENT = 1
 const TEXT = 2
-const COMMENT = 3
 const COMPONENT = 1
 const ATTRIBUTE = 6
 
@@ -18,36 +17,26 @@ const xmlName = /^[\p{L}_][\p{L}\p{N}_:.-]*$/u
 // Attribute names that Vue doesn't render as an attribute
 const vueProp = /^(key|ref|innerHTML|textContent|on[^a-z].*)$/
 
-// Turns the parsed SVG into plain elements, attributes and text
-function plainSvg (node) {
-  if (node.type !== ROOT) {
-    return
-  }
+// Vue only removes a lowercase <script>, so also catch <SCRIPT> and <svg:script>
+const scriptTag = /(^|:)script$/i
 
-  // Remove the wrapper, and anything that ended up outside of it
-  node.children = node.children[0].children
-
-  cleanChildren(node, false)
-}
-
-function cleanChildren (parent, keepWhitespace) {
-  parent.children = parent.children.filter(node => {
+// Keeps only plain elements, attributes and text
+function plain (nodes, keepWhitespace) {
+  return nodes.filter(node => {
     if (node.type === TEXT) {
-      return keepWhitespace || /[^\t\r\n\f ]/.test(node.content)
+      return keepWhitespace || node.content.trim()
     }
 
-    if (node.type !== ELEMENT || !xmlName.test(node.tag)) {
-      return node.type === COMMENT
+    if (node.type !== ELEMENT || !xmlName.test(node.tag) || scriptTag.test(node.tag)) {
+      return false
     }
 
     node.props = node.props.filter(({ type, name }) => type === ATTRIBUTE && xmlName.test(name) && !vueProp.test(name))
+    node.children = plain(node.children, keepWhitespace || ['text', 'style', 'foreignObject'].includes(node.tag))
 
-    cleanChildren(node, keepWhitespace || ['text', 'style', 'foreignObject'].includes(node.tag))
-
-    // To prevent compileTemplate from removing the style tag
+    // Vue removes <style>, but keeps <component is="style"> (put first, so an is="..." in the file doesn't win)
     if (node.tag === 'style') {
-      node.tag = 'component'
-      node.tagType = COMPONENT
+      Object.assign(node, { tag: 'component', tagType: COMPONENT })
       node.props.unshift({ type: ATTRIBUTE, name: 'is', value: { type: TEXT, content: 'style', loc: node.loc }, loc: node.loc })
     }
 
@@ -105,7 +94,8 @@ module.exports = function svgLoader (options = {}) {
         filename: path,
         transformAssetUrls: false,
         compilerOptions: {
-          nodeTransforms: [plainSvg]
+          // Remove the wrapper, and anything that ended up outside of it
+          nodeTransforms: [node => { if (node.type === ROOT) node.children = plain(node.children[0].children) }]
         }
       })
 
