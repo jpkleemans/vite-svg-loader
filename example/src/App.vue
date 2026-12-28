@@ -4,6 +4,8 @@ import { defineAsyncComponent } from 'vue'
 import Test from './assets/test.svg'
 import TestSkipSvgo from './assets/test.svg?skipsvgo' // skipsvgo because svgo with some params will inline styles
 import StyleTagTest from './assets/style.svg?skipsvgo'
+import TextTest from './assets/text.svg'
+import TextSkipSvgoTest from './assets/text.svg?skipsvgo'
 import testUrl from './assets/test.svg?url'
 import testRaw from './assets/test.svg?raw'
 
@@ -30,6 +32,14 @@ const Async = defineAsyncComponent(() => import(`./assets/${name}.svg`))
 
   <div id="style-tag">
     <StyleTagTest />
+  </div>
+
+  <div id="text">
+    <TextTest />
+  </div>
+
+  <div id="text-skipsvgo">
+    <TextSkipSvgoTest />
   </div>
 
   <div id="url">

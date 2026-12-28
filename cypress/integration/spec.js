@@ -40,6 +40,19 @@ describe('Vite SVG Loader', () => {
       .should('exist')
   })
 
+  it('keeps whitespace and curly braces in text', () => {
+    ['#text', '#text-skipsvgo'].forEach((id) => {
+      cy.get(`${id} svg text:first-of-type`).should(($text) => {
+        expect($text[0].textContent).to.match(/^\s+Hello\s+world\s+$/)
+      })
+      cy.get(`${id} svg text:last-of-type`).should('have.text', 'a    b {{ c }}')
+    })
+  })
+
+  it('ignores Vue directives in the svg', () => {
+    cy.get('#text-skipsvgo svg rect').should('exist')
+  })
+
   it('supports ?url param', () => {
     cy.get('#url').contains(/^data:image\/svg\+xml|^\/assets\/test.*\.svg/)
   })

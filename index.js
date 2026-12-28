@@ -5,6 +5,56 @@ const _debug = require('debug')
 
 const debug = _debug('vite-svg-loader')
 
+// Node types in the AST of @vue/compiler-core
+const ROOT = 0
+const ELEMENT = 1
+const TEXT = 2
+const COMMENT = 3
+const COMPONENT = 1
+const ATTRIBUTE = 6
+
+const xmlName = /^[\p{L}_][\p{L}\p{N}_:.-]*$/u
+
+// Attribute names that Vue doesn't render as an attribute
+const vueProp = /^(key|ref|innerHTML|textContent|on[^a-z].*)$/
+
+// Turns the parsed SVG into plain elements, attributes and text
+function plainSvg (node) {
+  if (node.type !== ROOT) {
+    return
+  }
+
+  // Remove the wrapper, and anything that ended up outside of it
+  node.children = node.children[0].children
+
+  cleanChildren(node, false)
+}
+
+function cleanChildren (parent, keepWhitespace) {
+  parent.children = parent.children.filter(node => {
+    if (node.type === TEXT) {
+      return keepWhitespace || /[^\t\r\n\f ]/.test(node.content)
+    }
+
+    if (node.type !== ELEMENT || !xmlName.test(node.tag)) {
+      return node.type === COMMENT
+    }
+
+    node.props = node.props.filter(({ type, name }) => type === ATTRIBUTE && xmlName.test(name) && !vueProp.test(name))
+
+    cleanChildren(node, keepWhitespace || ['text', 'style', 'foreignObject'].includes(node.tag))
+
+    // To prevent compileTemplate from removing the style tag
+    if (node.tag === 'style') {
+      node.tag = 'component'
+      node.tagType = COMPONENT
+      node.props.unshift({ type: ATTRIBUTE, name: 'is', value: { type: TEXT, content: 'style', loc: node.loc }, loc: node.loc })
+    }
+
+    return true
+  })
+}
+
 module.exports = function svgLoader (options = {}) {
   const { svgoConfig, svgo, defaultImport } = options
 
@@ -48,14 +98,15 @@ module.exports = function svgLoader (options = {}) {
         }).data
       }
 
-      // To prevent compileTemplate from removing the style tag
-      svg = svg.replace(/<style/g, '<component is="style"').replace(/<\/style/g, '</component')
-
       const { code } = compileTemplate({
         id: JSON.stringify(id),
-        source: svg,
+        // The wrapper makes Vue keep whitespace (pre) and ignore template syntax (v-pre)
+        source: `<pre v-pre>${svg}</pre>`,
         filename: path,
-        transformAssetUrls: false
+        transformAssetUrls: false,
+        compilerOptions: {
+          nodeTransforms: [plainSvg]
+        }
       })
 
       return `${code}\nexport default { render: render }`

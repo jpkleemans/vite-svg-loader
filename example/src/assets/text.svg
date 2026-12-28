@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60">
+    <text x="0" y="20">
+      <tspan>Hello</tspan>
+      <tspan>world</tspan>
+    </text>
+    <text x="0" y="50" xml:space="preserve">a    b {{ c }}</text>
+    <rect v-if="false" width="10" height="10" />
+</svg>
