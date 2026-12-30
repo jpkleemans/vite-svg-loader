@@ -5,45 +5,6 @@ const _debug = require('debug')
 
 const debug = _debug('vite-svg-loader')
 
-// Node types in the AST of @vue/compiler-core
-const ROOT = 0
-const ELEMENT = 1
-const TEXT = 2
-const COMPONENT = 1
-const ATTRIBUTE = 6
-
-const xmlName = /^[\p{L}_][\p{L}\p{N}_:.-]*$/u
-
-// Attribute names that Vue doesn't render as an attribute
-const vueProp = /^(key|ref|innerHTML|textContent|on[^a-z].*)$/
-
-// Vue only removes a lowercase <script>, so also catch <SCRIPT> and <svg:script>
-const scriptTag = /(^|:)script$/i
-
-// Keeps only plain elements, attributes and text
-function plain (nodes, keepWhitespace) {
-  return nodes.filter(node => {
-    if (node.type === TEXT) {
-      return keepWhitespace || node.content.trim()
-    }
-
-    if (node.type !== ELEMENT || !xmlName.test(node.tag) || scriptTag.test(node.tag)) {
-      return false
-    }
-
-    node.props = node.props.filter(({ type, name }) => type === ATTRIBUTE && xmlName.test(name) && !vueProp.test(name))
-    node.children = plain(node.children, keepWhitespace || ['text', 'style', 'foreignObject'].includes(node.tag))
-
-    // Vue removes <style>, but keeps <component is="style"> (put first, so an is="..." in the file doesn't win)
-    if (node.tag === 'style') {
-      Object.assign(node, { tag: 'component', tagType: COMPONENT })
-      node.props.unshift({ type: ATTRIBUTE, name: 'is', value: { type: TEXT, content: 'style', loc: node.loc }, loc: node.loc })
-    }
-
-    return true
-  })
-}
-
 module.exports = function svgLoader (options = {}) {
   const { svgoConfig, svgo, defaultImport } = options
 
@@ -87,15 +48,20 @@ module.exports = function svgLoader (options = {}) {
         }).data
       }
 
+      // To prevent compileTemplate from removing the style tag
+      svg = svg.replace(/<style/g, '<component is="style"').replace(/<\/style/g, '</component')
+
       const { code } = compileTemplate({
         id: JSON.stringify(id),
-        // The wrapper makes Vue keep whitespace (pre) and ignore template syntax (v-pre)
-        source: `<pre v-pre>${svg}</pre>`,
+        source: `<svg-loader v-pre>${svg}</svg-loader>`, // v-pre makes Vue ignore template syntax in the SVG
         filename: path,
         transformAssetUrls: false,
         compilerOptions: {
-          // Remove the wrapper, and anything that ended up outside of it
-          nodeTransforms: [node => { if (node.type === ROOT) node.children = plain(node.children[0].children) }]
+          nodeTransforms: [(node, context) => {
+            if (node.type === 0) node.children = node.children[0].children // Remove the wrapper
+            if (/["\\]/.test(node.tag)) context.removeNode() // Vue doesn't escape tag names
+            if (node.loc.source.startsWith('<component is="style"')) node.tagType = 1 // Keep <style> working
+          }]
         }
       })
 

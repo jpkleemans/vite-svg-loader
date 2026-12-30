@@ -40,12 +40,9 @@ describe('Vite SVG Loader', () => {
       .should('exist')
   })
 
-  it('keeps whitespace and curly braces in text', () => {
+  it('keeps curly braces in text', () => {
     ['#text', '#text-skipsvgo'].forEach((id) => {
-      cy.get(`${id} svg text:first-of-type`).should(($text) => {
-        expect($text[0].textContent).to.match(/^\s+Hello\s+world\s+$/)
-      })
-      cy.get(`${id} svg text:last-of-type`).should('have.text', 'a    b {{ c }}')
+      cy.get(`${id} svg text`).should('have.text', 'a {{ b }}')
     })
   })
 
