@@ -59,7 +59,7 @@ module.exports = function svgLoader (options = {}) {
         compilerOptions: {
           nodeTransforms: [(node, context) => {
             if (node.type === 0) node.children = node.children[0].children // Remove the <svg-loader> wrapper
-            if (/["\\]/.test(node.tag)) context.removeNode() // Vue doesn't escape tag names
+            if (/["\\]/.test(node.tag)) context.removeNode() // Remove tags with " or \ in their name, they break the generated code
             if (node.loc.source.startsWith('<component is="style"')) node.tagType = 1 // Keep <style> working
           }]
         }
