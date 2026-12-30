@@ -40,6 +40,21 @@ describe('Vite SVG Loader', () => {
       .should('exist')
   })
 
+  it('keeps curly braces in text', () => {
+    ['#text', '#text-skipsvgo'].forEach((id) => {
+      cy.get(`${id} svg text`).should('have.text', 'a {{ b }}')
+    })
+  })
+
+  it('ignores Vue directives in the svg', () => {
+    cy.get('#text-skipsvgo svg rect').should('exist')
+  })
+
+  it('handles malformed svg files', () => {
+    cy.get('#malformed svg').children().should('have.length', 1)
+    cy.get('#malformed').should('contain.text', '{{ b }}')
+  })
+
   it('supports ?url param', () => {
     cy.get('#url').contains(/^data:image\/svg\+xml|^\/assets\/test.*\.svg/)
   })
