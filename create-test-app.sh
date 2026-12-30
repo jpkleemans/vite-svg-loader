@@ -9,6 +9,7 @@ cp ./example/src/vite-env.d.ts ./test-app/src/vite-env.d.ts
 cp ./example/src/assets/test.svg ./test-app/src/assets/test.svg
 cp ./example/src/assets/style.svg ./test-app/src/assets/style.svg
 cp ./example/src/assets/text.svg ./test-app/src/assets/text.svg
+cp ./example/src/malformed.svg ./test-app/src/malformed.svg
 cp ./example/src/assets/circle.svg ./test-app/src/assets/circle.svg
 cp ./example/public/root.svg ./test-app/public/root.svg
 

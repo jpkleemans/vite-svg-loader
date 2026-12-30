@@ -50,6 +50,11 @@ describe('Vite SVG Loader', () => {
     cy.get('#text-skipsvgo svg rect').should('exist')
   })
 
+  it('handles malformed svg files', () => {
+    cy.get('#malformed svg').children().should('have.length', 1)
+    cy.get('#malformed').should('contain.text', '{{ b }}')
+  })
+
   it('supports ?url param', () => {
     cy.get('#url').contains(/^data:image\/svg\+xml|^\/assets\/test.*\.svg/)
   })
